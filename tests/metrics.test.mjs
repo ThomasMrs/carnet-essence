@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { priceForFuel, readRefuel, readingsFrom, summarize } from '../metrics.js';
+import { isRefuel, priceForFuel, readRefuel, readingsFrom, summarize } from '../metrics.js';
 
 function draft(fields) {
   const values = new FormData();
@@ -59,4 +59,40 @@ test('weights comparable measurements by kilometers or by liters', () => {
   assert.equal(priceForFuel(rows, 'gazole'), 1.5);
   assert.equal(summarize(rows).consumption, (5 * 500 + 7 * 1000) / 1500);
   assert.equal(summarize(rows).cents, 20_000);
+});
+
+test('accepts a month-only historical entry and preserves compatibility with dated entries', () => {
+  const dated = saved('dated', '2026-01-02');
+  const imported = {
+    ...saved('imported', '2026-01-01'),
+    date_precision: 'month',
+    fuel_type: 'unknown',
+    is_full: null,
+    note: 'Montant retrouvé sur le ticket.',
+  };
+  assert.equal(isRefuel(dated), true);
+  assert.equal(isRefuel(imported), true);
+  assert.equal(isRefuel({ ...imported, filled_on: '2026-01-02' }), false);
+  assert.equal(isRefuel({ ...imported, note: 'x'.repeat(241) }), false);
+  assert.throws(() => readRefuel(draft({ fuel_type: 'unknown' }), 'new', '2026-12-01'), /carburant/);
+});
+
+test('skips derived consumption across an uncertain fill order and separates unknown fuel prices', () => {
+  const undated = {
+    ...saved('unknown', '2026-01-01', { liters: '40' }),
+    date_precision: 'month',
+    fuel_type: 'unknown',
+    is_full: null,
+  };
+  const dated = [
+    saved('first', '2026-01-04', { liters: '40', distance_km: '625' }),
+    saved('second', '2026-01-21', { liters: '40', distance_km: '625' }),
+    saved('third', '2026-02-05', { liters: '40', distance_km: '625' }),
+    saved('fourth', '2026-02-22', { liters: '40', distance_km: '625' }),
+  ];
+  assert.equal(readingsFrom(dated)[1].consumption, 6.4);
+  const rows = readingsFrom([...dated, undated]);
+  assert.deepEqual(rows.map(row => row.consumption), [null, null, null, null, 6.4]);
+  assert.equal(summarize(rows).cents, 32_600);
+  assert.equal(priceForFuel(rows, 'unknown'), null);
 });

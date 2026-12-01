@@ -6,6 +6,7 @@ export const fuelNames = Object.freeze({
   e85: 'Superéthanol E85',
   gpl: 'GPL',
   other: 'Autre carburant',
+  unknown: 'Carburant non renseigné',
 });
 
 const fuelFamily = Object.freeze({
@@ -51,8 +52,11 @@ export function isRefuel(row) {
   return Boolean(row && typeof row === 'object' &&
     typeof row.id === 'string' && row.id &&
     isDate(row.filled_on) &&
+    (row.date_precision === undefined || row.date_precision === 'day' ||
+      (row.date_precision === 'month' && row.filled_on.endsWith('-01'))) &&
+    (row.note == null || (typeof row.note === 'string' && [...row.note].length <= 240)) &&
     Object.hasOwn(fuelNames, row.fuel_type) &&
-    typeof row.is_full === 'boolean' &&
+    (row.is_full === null || typeof row.is_full === 'boolean') &&
     typeof row.created_at === 'string' && Number.isFinite(Date.parse(row.created_at)) &&
     isInRange(row.total_cents, range.total_cents) &&
     Object.entries(range).slice(1).every(([key, maximum]) => row[key] === null || isInRange(row[key], maximum)));
@@ -79,7 +83,7 @@ export function readRefuel(form, id, today = localDate()) {
   const filledOn = form.get('filled_on');
   const fuelType = form.get('fuel_type');
   if (!isDate(filledOn) || filledOn > today) throw new Error('Choisis la date du plein, au plus tard aujourd’hui.');
-  if (!Object.hasOwn(fuelNames, fuelType)) throw new Error('Sélectionne un carburant.');
+  if (!Object.hasOwn(fuelFamily, fuelType)) throw new Error('Sélectionne un carburant.');
 
   const total = readUnits(form.get('total_eur'), 2, range.total_cents, 'Montant payé', true);
   let volume = readUnits(form.get('liters'), 3, range.volume_ml, 'Litres ajoutés');
@@ -117,8 +121,11 @@ export function byChronology(left, right) {
 }
 
 export function readingsFrom(refuels) {
+  const undatedMonths = new Set(refuels.filter(row => row.date_precision === 'month')
+    .map(row => row.filled_on.slice(0, 7)));
   let previous;
   return [...refuels].sort(byChronology).map(row => {
+    const month = row.filled_on.slice(0, 7);
     const distance = row.distance_since_previous_km;
     const liters = row.volume_ml === null ? null : row.volume_ml / 1_000;
     const price = row.price_millis_per_liter === null ? null : row.price_millis_per_liter / 1_000;
@@ -128,20 +135,21 @@ export function readingsFrom(refuels) {
       consumption = row.measured_consumption_hundredths / 100;
       source = 'counter';
     } else if (previous?.is_full && row.is_full && distance && liters &&
-      fuelFamily[previous.fuel_type] === fuelFamily[row.fuel_type]) {
+      fuelFamily[row.fuel_type] && fuelFamily[previous.fuel_type] === fuelFamily[row.fuel_type] &&
+      !undatedMonths.has(month) && !undatedMonths.has(previous.month)) {
       consumption = liters * 100 / distance;
       source = 'refills';
     }
-    previous = row;
-    return {
+    previous = {
       ...row,
-      month: row.filled_on.slice(0, 7),
+      month,
       liters,
       price,
       consumption,
       source,
       costFor100km: consumption !== null && price !== null ? consumption * price : null,
     };
+    return previous;
   });
 }
 
@@ -156,6 +164,7 @@ function weightedDistanceMetric(rows, key) {
 }
 
 export function priceForFuel(rows, fuel) {
+  if (!Object.hasOwn(fuelFamily, fuel)) return null;
   const relevant = rows.filter(row => row.fuel_type === fuel && row.liters !== null && row.price !== null);
   const liters = relevant.reduce((total, row) => total + row.liters, 0);
   return liters ? relevant.reduce((total, row) => total + row.total_cents, 0) / 100 / liters : null;

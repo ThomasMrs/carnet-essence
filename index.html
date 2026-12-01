@@ -7,12 +7,14 @@
   <meta name="theme-color" content="#eff3fa" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#101829" media="(prefers-color-scheme: dark)">
   <title>Carnet d’essence</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png">
+  <link rel="manifest" href="./site.webmanifest">
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./app.js"></script>
 </head>
 <body>
   <svg class="svg-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <symbol id="icon-fuel" viewBox="0 0 24 24"><path d="M3 22h12M5 22V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v17M5 11h8m0 4h2a2 2 0 0 1 2 2v.5a1.5 1.5 0 0 0 3 0V10l-3-3v3a2 2 0 0 0 2 2h1"/></symbol>
     <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="icon-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></symbol>
     <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
@@ -27,7 +29,7 @@
   <a class="skip-link" href="#main-content">Aller au tableau de bord</a>
   <header class="site-header frame">
     <div class="brand">
-      <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#icon-fuel"/></svg></span>
+      <img class="brand-mark" src="./assets/icons/brand.png" width="96" height="96" alt="">
       <span class="brand-name">Carnet d’essence</span>
     </div>
     <div class="header-actions">

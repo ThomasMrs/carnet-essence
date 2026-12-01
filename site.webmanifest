@@ -1,0 +1,26 @@
+{
+  "id": "/carnet-essence/",
+  "name": "Carnet d’essence",
+  "short_name": "Carnet",
+  "description": "Suis tes dépenses d’essence, ta consommation et le prix au litre, plein après plein.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eff3fa",
+  "theme_color": "#102b57",
+  "icons": [
+    {
+      "src": "./assets/icons/app-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icons/app-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

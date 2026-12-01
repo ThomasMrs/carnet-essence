@@ -84,20 +84,23 @@ function renderHistory(rows) {
   for (const row of rows.toReversed()) {
     const item = node('li', '');
     const main = node('div', 'record-main');
-    const date = node('time', 'record-date', formatDay(row.filled_on));
-    date.dateTime = row.filled_on;
+    const monthOnly = row.date_precision === 'month';
+    const date = node('time', 'record-date', monthOnly
+      ? formatMonth(row.month) + ' · jour non renseigné' : formatDay(row.filled_on));
+    date.dateTime = monthOnly ? row.month : row.filled_on;
     main.append(node('strong', '', fuelNames[row.fuel_type]), date);
     const numbers = node('div', 'record-numbers numeric');
     numbers.append(node('strong', '', euros(row.total_cents)));
     if (row.price !== null) numbers.append(node('small', 'record-price', priceUnit(row.price)));
 
     const facts = [];
-    if (!row.is_full) facts.push('Remplissage partiel');
+    if (row.is_full === false) facts.push('Remplissage partiel');
     if (row.liters !== null) facts.push(decimal.format(row.liters) + ' L');
     if (row.distance_since_previous_km !== null) facts.push(kilometers(row.distance_since_previous_km) + ' depuis le précédent');
     if (row.consumption !== null) {
       facts.push(efficiencyUnit(row.consumption) + (row.source === 'counter' ? ' au compteur' : ' calculés'));
     }
+    if (row.note) facts.push(row.note);
 
     item.append(main, numbers);
     if (facts.length) item.append(node('small', 'record-facts', facts.join(' · ')));
@@ -144,8 +147,9 @@ function render() {
   const previous = groups.get(previousMonth);
   const today = localDate();
   const monthInProgress = selectedMonth === today.slice(0, 7);
+  const hasKnownPrice = row => row.fuel_type !== 'unknown' && row.price !== null;
   const pricedFuel = selectedFuel !== 'all' ? selectedFuel :
-    (history.findLast(row => row.price !== null) || fuelReadings.findLast(row => row.price !== null))?.fuel_type;
+    (history.findLast(hasKnownPrice) || fuelReadings.findLast(hasKnownPrice))?.fuel_type;
   const averagePrice = priceForFuel(history, pricedFuel);
   const recordedDistances = history.filter(row => row.distance_since_previous_km !== null);
   const distance = recordedDistances.reduce((total, row) => total + row.distance_since_previous_km, 0);
@@ -154,8 +158,11 @@ function render() {
   byId('metric-period').textContent = selectedMonth === 'all' ? 'Toutes les dépenses saisies' : formatMonth(selectedMonth);
   byId('metric-total').textContent = euros(summary.cents);
   const comparison = byId('metric-comparison');
-  comparison.hidden = !previous;
-  if (previous) {
+  const hasUndatedEntry = row => row.date_precision === 'month';
+  const canCompare = previous && (!monthInProgress ||
+    (!previous.some(hasUndatedEntry) && !history.some(hasUndatedEntry)));
+  comparison.hidden = !canCompare;
+  if (canCompare) {
     const comparable = monthInProgress ? previous.filter(row => row.filled_on.slice(8) <= today.slice(8)) : previous;
     const delta = summary.cents - summarize(comparable).cents;
     const sign = delta < 0 ? '−' : delta > 0 ? '+' : '';
@@ -205,8 +212,9 @@ function openFill() {
   fillForm.reset();
   dateField.value = localDate();
   dateField.max = dateField.value;
-  byId('fill-fuel-type').value = selectedFuel === 'all'
-    ? records.toSorted(byChronology).at(-1)?.fuel_type || 'sp95-e10' : selectedFuel;
+  const lastKnownFuel = records.toSorted(byChronology).findLast(row => row.fuel_type !== 'unknown')?.fuel_type;
+  byId('fill-fuel-type').value = selectedFuel === 'all' || selectedFuel === 'unknown'
+    ? lastKnownFuel || 'sp95-e10' : selectedFuel;
   draftId = crypto.randomUUID();
   status('fill-error');
   status('fill-preview');

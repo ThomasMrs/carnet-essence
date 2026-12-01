@@ -4,7 +4,8 @@ const TABLE = "refuels";
 const PAGE_SIZE = 200;
 const COLUMNS = [
   "id", "filled_on", "fuel_type", "total_cents", "volume_ml", "price_millis_per_liter",
-  "distance_since_previous_km", "is_full", "measured_consumption_hundredths", "created_at"
+  "distance_since_previous_km", "is_full", "measured_consumption_hundredths", "created_at",
+  "date_precision", "note"
 ].join(",");
 const FUEL_TYPES = new Set(["sp95-e10", "sp95", "sp98", "gazole", "e85", "gpl", "other"]);
 const UUID = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;

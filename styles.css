@@ -89,14 +89,11 @@ button:enabled, select:enabled { cursor: pointer; }
 .site-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; min-height: 4.8rem; padding-block: .9rem; }
 .brand { display: flex; align-items: center; column-gap: .6rem; }
 .brand-mark {
-  display: grid;
-  place-items: center;
+  display: block;
   inline-size: 2.45rem;
   block-size: 2.45rem;
   flex: none;
   border-radius: .8rem;
-  color: var(--on-accent);
-  background: var(--accent);
 }
 .brand-name { font-size: clamp(1.02rem, 4vw, 1.23rem); line-height: 1.2; font-weight: 700; letter-spacing: -.042em; }
 .header-actions { display: flex; align-items: center; justify-content: flex-end; gap: .45rem .7rem; flex-wrap: wrap; min-width: 0; }
@@ -334,6 +331,15 @@ button:enabled, select:enabled { cursor: pointer; }
 .auth-email-section { border-top: 1px solid var(--line); padding-top: .92rem; margin-top: .1rem; }
 .auth-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
 .auth-body .form-message { margin-top: 0; }
+
+@media (display-mode: standalone) {
+  body { padding-block-start: env(safe-area-inset-top); }
+  .frame {
+    padding-left: max(var(--space), env(safe-area-inset-left));
+    padding-right: max(var(--space), env(safe-area-inset-right));
+  }
+  .skip-link { top: calc(.8rem + env(safe-area-inset-top)); }
+}
 
 @media (max-width: 30rem) {
   .site-header { gap: .5rem; }
